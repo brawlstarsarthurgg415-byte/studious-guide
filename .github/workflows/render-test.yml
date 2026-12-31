@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: arthur-3d-render-${{ github.ref }}
+  group: arthur-3d-render-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
