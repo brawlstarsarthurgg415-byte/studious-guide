@@ -147,7 +147,7 @@ def make_text(name, body, loc, size, material, parent=None, rotation=(math.pi/2,
 # World and ground.
 scene = bpy.context.scene
 scene.frame_start = 1
-scene.frame_end = 120
+scene.frame_end = int(os.environ.get("ARTHUR_FRAMES", "120"))
 scene.render.fps = 24
 soft_box("Endless slate stage", (0, 0, -0.26), (200, 200, 0.42), stone, bevel=0.08, subd=0)
 
@@ -320,8 +320,8 @@ aura_light.data.shadow_soft_size = 1.7
 preserve_parent(aura_light, root)
 
 # Walk cycle and forward movement. The camera follows with a gentle orbit.
-for frame in range(1, 121, 3):
-    progress = (frame - 1) / 119.0
+for frame in range(1, scene.frame_end + 1, 3):
+    progress = (frame - 1) / max(1, scene.frame_end - 1)
     root.location = (0.0, -1.45 + 2.9 * progress, 0.035 * math.sin(progress * math.tau * 4))
     root.keyframe_insert(data_path="location", frame=frame)
     for pivot, side, kind, phase in limbs:
@@ -361,7 +361,7 @@ camera.data.lens = 54
 camera.data.dof.use_dof = True
 camera.data.dof.focus_object = target
 camera.data.dof.aperture_fstop = 5.6
-for frame, x, y, z in [(1, 4.2, -8.3, 3.65), (60, 3.35, -7.9, 3.35), (120, 4.0, -8.05, 3.55)]:
+for frame, x, y, z in [(1, 4.2, -8.3, 3.65), (max(2, scene.frame_end // 2), 3.35, -7.9, 3.35), (scene.frame_end, 4.0, -8.05, 3.55)]:
     camera.location = (x, y, z)
     camera.keyframe_insert(data_path="location", frame=frame)
 
@@ -420,4 +420,4 @@ tree.links.new(glare.outputs["Image"], composite.inputs["Image"])
 
 scene.frame_set(1)
 bpy.ops.render.render(animation=True)
-print("ARTHUR_WALK_RENDER_OK", OUT, "frames=120", "resolution=", scene.render.resolution_x, "x", scene.render.resolution_y)
+print("ARTHUR_WALK_RENDER_OK", OUT, "frames=", scene.frame_end, "resolution=", scene.render.resolution_x, "x", scene.render.resolution_y)
