@@ -9,7 +9,7 @@
 - ABI: arm64-v8a
 - Android mínimo: 12 / API 31
 - SDK/build-tools: 35 / 35.0.1
-- NDK obrigatório da base: 30.0.14904198-beta1
+- NDK obrigatório da base: 30.0.14904198 (NDK r30 Beta 1)
 - Vulkan-Headers: 1.4.341
 - Host: Linux x86_64, GCC 14+ ou Clang 17+, CMake 3.26+, Ninja e JDK 17.
 
