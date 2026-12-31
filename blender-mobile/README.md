@@ -1,51 +1,53 @@
-# Blender Mobile — Android ARM64
+# Blender Mobile — Full para Android ARM64
 
-Projeto experimental para estudar e construir uma versão instalável do Blender para Android, mantendo o Blender real como núcleo (não um modelador 3D refeito do zero).
+Objetivo: entregar uma distribuição Android instalável do **Blender completo**, preservando o núcleo, a interface, os editores, a API Python, os add-ons de importação/exportação e os recursos de produção que a plataforma Android consegue compilar e executar.
 
-## Objetivo
+## Alvo inicial
 
-Produzir um APK Android para celulares ARM64 com:
-- interface Blender adaptada ao uso em tela pequena;
-- suporte a mouse e teclado USB/Bluetooth;
-- suporte a toque sem remover os fluxos tradicionais do Blender;
-- abertura e gravação de arquivos .blend;
-- viewport 3D e ferramentas de modelagem;
-- renderização local quando suportada pelo dispositivo;
-- diagnóstico claro de compatibilidade de GPU, Vulkan, memória e armazenamento.
+- Aparelho de teste: Samsung Galaxy S23+ (SM-S916B), Snapdragon/Adreno 740, Android 17, arm64-v8a.
+- Entrada: mouse e teclado USB pelo hub, além de toque.
+- Formato principal: APK nativo; projetos .blend devem abrir e salvar normalmente.
+- Perfil de compilação: full, nunca lite.
 
-## Dispositivo-alvo inicial
+## Base técnica escolhida
 
-Samsung Galaxy S23+ (SM-S916B), Android 17, arquitetura arm64. O modelo é tratado como alvo de teste, não como dispositivo já validado. A compatibilidade gráfica precisa ser medida no aparelho; não presumir que suporte a Vulkan significa que todos os recursos do Blender funcionarão.
+- Blender estável: **5.3.0**, lançamento oficial de 10/11/2026.
+- Port Android completo de referência: simfeo/blender, tag v5.3.0-android.20261130, commit ee5957e36dc9330f84fa0b8569748f98b05233d9.
+- O port de referência já integra a base Android SDL/Vulkan, interface de toque e ajustes para GPUs Adreno 740; a página de lançamento registra testes em Galaxy S23 (não especificamente no S23+).
+- Repositório-fonte de referência: https://github.com/simfeo/blender
+- Tag de origem: https://github.com/simfeo/blender/releases/tag/v5.3.0-android.20261130
 
-## Estratégia técnica
+A escolha usa a versão estável pública do Blender e o último hotfix Android estável encontrado para essa base. Builds diárias ou versões em desenvolvimento só serão adotadas depois de uma validação Android equivalente.
 
-1. Acompanhar a implementação Android upstream do Blender e suas instruções de build.
-2. Manter o Blender como aplicação nativa empacotada em APK; evitar substituir seu núcleo por uma interface web ou por um visualizador simplificado.
-3. Começar com uma build de desenvolvimento ARM64 e validar inicialização, viewport, entrada USB, abrir/salvar .blend e uma cena pequena.
-4. Só depois trabalhar em ajustes próprios de interface para celular, atalhos, barras recolhíveis e controles de toque.
-5. Manter builds e testes separados da produção da animação.
+## O que significa “Full”
 
-## Restrições e honestidade do projeto
+A compilação Android full ativa o máximo do conjunto disponível nessa base: Cycles CPU/Embree e denoising, FFmpeg, USD, MaterialX, OpenVDB, Alembic, LLVM, simulação de fluidos e oceano, path guiding, booleanos Manifold, Draco, PDF export e os add-ons de formatos incluídos no pacote.
 
-- Este repositório ainda não contém um APK funcional.
-- Uma branch e um workflow não significam que o Blender já foi compilado.
-- A compilação completa do Blender e de suas dependências Android é pesada; deve ser feita em ambiente de build adequado, não presumida como viável no próprio celular.
-- O port Android upstream e os ports comunitários são experimentais; compatibilidade e desempenho variam por aparelho e driver.
-- Não prometer Eevee, Cycles, áudio, simulações ou todos os formatos antes de testar cada recurso no S23+.
-- Preservar a licença GPL e incluir os avisos/código-fonte correspondentes ao Blender e às modificações distribuídas.
+O pacote deve preservar, no mínimo, os importadores/exportadores incluídos na fonte para FBX, glTF/GLB, OBJ, BVH e SVG, além dos formatos nativos compilados no Blender. A verificação de APK confere que os add-ons de formato esperados não desapareceram durante o empacotamento.
 
-## Marcos
+## Limitações conhecidas da base Android
 
-- [ ] Registrar toolchain Android/NDK/CMake/Gradle exigida pelo branch Android upstream.
-- [ ] Preparar build ARM64 reproduzível em CI.
-- [ ] Gerar primeiro APK de desenvolvimento.
-- [ ] Validar instalação e inicialização no Galaxy S23+.
-- [ ] Validar mouse e teclado USB via hub.
-- [ ] Validar viewport, abrir/salvar .blend e render de teste.
-- [ ] Avaliar ajustes específicos para tela de celular.
+“Full” não significa paridade absoluta com cada sistema desktop ou cada dispositivo. A configuração Android de referência ainda desativa recursos que não estão integrados nessa base, incluindo Cycles OSL, Jolt, KTX e OpenTimelineIO; também não inclui backends de GPU desktop como CUDA/OptiX/HIP/oneAPI nem OpenXR. Algumas extensões de terceiros não podem ser instaladas diretamente pelo app nessa base: precisam ser incluídas no empacotamento.
 
-## Referências técnicas
+Essas ausências ficam registradas em FEATURE_MATRIX.md. O projeto deve tentar recuperar recursos e formatos quando as dependências Android correspondentes estiverem disponíveis, sem ativar uma opção CMake sem biblioteca, sem testes ou apenas para aparentar suporte.
 
-- Blender Android platform work: https://projects.blender.org/blender/blender/pulls/164188
-- Blender on Tablet — path to release: https://code.blender.org/2026/11/tablet-path-to-release/
-- Android build notes and upstream progress: https://projects.blender.org/blender/blender/src/branch/android
+## Construção
+
+O workflow .github/workflows/blender-mobile-full-android.yml compila o perfil full para arm64-v8a a partir da tag fixada, verifica as opções CMake e inspeciona os arquivos internos do APK antes de publicar um artefato de CI. A build usa dependências e toolchain Android indicadas pelo guia da fonte. Não utiliza serviços pagos.
+
+## Critérios de aceitação
+
+- [ ] Compilar e gerar APK full arm64-v8a.
+- [ ] Validar manifesto, bibliotecas nativas e payload interno do APK.
+- [ ] Confirmar que Cycles, FFmpeg, USD, Alembic, MaterialX, OpenVDB e denoising estão compilados e empacotados.
+- [ ] Confirmar add-ons FBX, glTF/GLB, BVH, SVG e suporte OBJ.
+- [ ] Instalar e iniciar no Galaxy S23+.
+- [ ] Testar mouse, teclado USB, atalhos Blender e toque.
+- [ ] Abrir/salvar .blend e testar importação/exportação com arquivos de amostra.
+- [ ] Renderizar cena de teste em EEVEE e Cycles.
+- [ ] Testar memória, aquecimento, estabilidade e retomada após alternar apps.
+- [ ] Criar um mecanismo para incluir extensões adicionais compatíveis, com revisão de licença e testes.
+
+## Licença e integridade
+
+Blender é GPL-3.0-or-later. O APK distribuído precisa acompanhar os avisos de licença e a fonte correspondente às modificações distribuídas. O workflow gera APK de desenvolvimento assinado com chave de debug; não é uma release assinada para distribuição pública.
