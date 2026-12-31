@@ -393,9 +393,17 @@ world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.32
 
 # Cycles CPU rendering. Do NOT enable OIDN: Ubuntu's packaged Blender build
 # used by GitHub Actions does not include OpenImageDenoiser.
-scene.render.engine = "CYCLES"
-scene.cycles.samples = int(os.environ.get("ARTHUR_SAMPLES", "20"))
-scene.cycles.use_denoising = False
+render_engine = os.environ.get("ARTHUR_ENGINE", "CYCLES").upper()
+if render_engine == "BLENDER_EEVEE_NEXT":
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = int(os.environ.get("ARTHUR_SAMPLES", "8"))
+elif render_engine == "BLENDER_EEVEE":
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.eevee.taa_render_samples = int(os.environ.get("ARTHUR_SAMPLES", "8"))
+else:
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = int(os.environ.get("ARTHUR_SAMPLES", "20"))
+    scene.cycles.use_denoising = False
 scene.render.resolution_x = int(os.environ.get("ARTHUR_WIDTH", "540"))
 scene.render.resolution_y = int(os.environ.get("ARTHUR_HEIGHT", "960"))
 scene.render.resolution_percentage = 100
