@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 360
     env:
       BLENDER_REF: ${{ inputs.blender_ref || 'v5.3.0-android.20261130' }}
-      ANDROID_NDK_VERSION: 30.0.14904198-beta1
+      ANDROID_NDK_VERSION: 30.0.14904198
       ANDROID_HOST_CC: clang-18
       ANDROID_HOST_CXX: clang++-18
     steps:
@@ -99,11 +99,11 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses
           set -o pipefail
           "$SDKMANAGER" --sdk_root="$SDK" --channel=3 \
-            "ndk;30.0.14904198-beta1" \
+            "ndk;30.0.14904198" \
             "platform-tools" \
             "build-tools;35.0.1" \
             "platforms;android-35"
-          test -x "$SDK/ndk/30.0.14904198-beta1/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          test -x "$SDK/ndk/30.0.14904198/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
           test -x "$SDK/build-tools/35.0.1/apksigner"
           test -f "$SDK/platforms/android-35/android.jar"
           echo "Installed Android SDK and NDK:"
