@@ -86,7 +86,7 @@ for i in range(22):
 
 scene=bpy.context.scene;scene.frame_start=1;scene.frame_end=120;scene.render.fps=24
 for f in range(1,121,6):
- root.location=(0,0,.045*math.sin((f-1)/119*math.pi*8));root.keyframe_insert(data_path="location",frame=f)
+ progress=(f-1)/119;root.location=(0,-1.8+3.6*progress,.045*math.sin(progress*math.pi*8));root.keyframe_insert(data_path="location",frame=f)
  for obj,side,kind in limbs:
   phase=f/120*math.tau*2+(0 if side=="left" else math.pi)
   obj.rotation_euler[0]=(.42 if kind=="leg" else .34)*math.sin(phase)*(1 if kind=="leg" else -1)
@@ -98,7 +98,7 @@ for ob in bpy.data.objects:
   for fc in ob.animation_data.action.fcurves:
    for k in fc.keyframe_points:k.interpolation="BEZIER"
 
-bpy.ops.object.camera_add(location=(4.7,-8.8,3.7));cam=bpy.context.object;cam.name="Camera | tracking Arthur";scene.camera=cam
+bpy.ops.object.camera_add(location=(4.7,-8.8,3.7));cam=bpy.context.object;cam.name="Camera | tracking Arthur";scene.camera=cam;cam.parent=root;cam.matrix_parent_inverse=root.matrix_world.inverted()
 target=bpy.data.objects.new("Camera target",None);bpy.context.collection.objects.link(target);target.parent=root;target.location=(0,0,1.72)
 c=cam.constraints.new("TRACK_TO");c.target=target;c.track_axis="TRACK_NEGATIVE_Z";c.up_axis="UP_Y"
 cam.data.lens=52;cam.data.dof.use_dof=True;cam.data.dof.focus_object=target;cam.data.dof.aperture_fstop=5.6
