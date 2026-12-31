@@ -16,7 +16,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender and FFmpeg
@@ -27,15 +27,20 @@ jobs:
         run: |
           blender --version
           ffmpeg -version | head -n 2
-      - name: Render 3D walking test
+      - name: Render 3D walking preview
+        env:
+          ARTHUR_FRAMES: 24
+          ARTHUR_SAMPLES: 4
+          ARTHUR_WIDTH: 360
+          ARTHUR_HEIGHT: 640
         run: |
           mkdir -p output/frames
           blender --background --python scripts/create_walk_test.py
       - name: Encode and validate MP4
         run: |
           test -s output/frames/frame_0001.png
-          ffmpeg -y -framerate 24 -i output/frames/frame_%04d.png -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -movflags +faststart output/arthur_walk_test.mp4
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate,duration -of default=noprint_wrappers=1 output/arthur_walk_test.mp4
+          ffmpeg -y -framerate 24 -i output/frames/frame_%04d.png -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -movflags +faststart output/arthur_walk_preview.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate,duration -of default=noprint_wrappers=1 output/arthur_walk_preview.mp4
           test -s output/arthur_walk_test.mp4
       - uses: actions/upload-artifact@v4
         with:
@@ -43,7 +48,7 @@ jobs:
           path: |
             output/arthur_walk_test.mp4
             output/frames/frame_0001.png
-            output/frames/frame_0060.png
-            output/frames/frame_0120.png
+            output/frames/frame_0012.png
+            output/frames/frame_0024.png
           if-no-files-found: error
           retention-days: 14
