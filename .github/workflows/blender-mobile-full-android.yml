@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: blender-mobile-full-\${{ github.ref }}
+  group: blender-mobile-full-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      BLENDER_REF: \${{ inputs.blender_ref || 'v5.3.0-android.20261130' }}
+      BLENDER_REF: ${{ inputs.blender_ref || 'v5.3.0-android.20261130' }}
       ANDROID_NDK_VERSION: 30.0.14904198-beta1
       ANDROID_HOST_CC: clang-18
       ANDROID_HOST_CXX: clang++-18
@@ -70,40 +70,45 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install required Android SDK and NDK versions
+      - name: Install current Android command-line tools
         shell: bash
         run: |
           set -euo pipefail
-          SDK_FROM_ACTION="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-}}"
-          if [[ -z "$SDK_FROM_ACTION" || ! -d "$SDK_FROM_ACTION" ]]; then
-            echo "Android SDK was not provided by setup-android." >&2
-            exit 1
-          fi
-          mkdir -p "$HOME"
-          if [[ "$SDK_FROM_ACTION" != "$HOME/android-sdk" ]]; then
-            ln -sfn "$SDK_FROM_ACTION" "$HOME/android-sdk"
-          fi
           SDK="$HOME/android-sdk"
+          TMP="$RUNNER_TEMP/android-cli"
+          ARCHIVE="$RUNNER_TEMP/android-command-line-tools.zip"
+          mkdir -p "$SDK/cmdline-tools" "$TMP"
+          curl --fail --location --retry 3 \
+            "https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip" \
+            -o "$ARCHIVE"
+          echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $ARCHIVE" | sha256sum --check
+          unzip -q "$ARCHIVE" -d "$TMP"
+          mkdir -p "$SDK/cmdline-tools/latest"
+          cp -R "$TMP/cmdline-tools/." "$SDK/cmdline-tools/latest/"
+          {
+            echo "ANDROID_HOME=$SDK"
+            echo "ANDROID_SDK_ROOT=$SDK"
+          } >> "$GITHUB_ENV"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          export PATH="$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$PATH"
           SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          if [[ ! -x "$SDKMANAGER" ]]; then
-            echo "sdkmanager not found at $SDKMANAGER" >&2
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK" --channel=3 \
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK" --channel=3 \
             "ndk;30.0.14904198-beta1" \
             "platform-tools" \
             "build-tools;35.0.1" \
             "platforms;android-35"
-          {
-            echo "ANDROID_HOME=$HOME/android-sdk"
-            echo "ANDROID_NDK_VERSION=30.0.14904198-beta1"
-            echo "ANDROID_HOST_CC=clang-18"
-            echo "ANDROID_HOST_CXX=clang++-18"
-            echo "JAVA_HOME=$JAVA_HOME"
-          } >> "$GITHUB_ENV"
+          test -x "$SDK/ndk/30.0.14904198-beta1/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          test -x "$SDK/build-tools/35.0.1/apksigner"
+          test -f "$SDK/platforms/android-35/android.jar"
+          echo "Installed Android SDK and NDK:"
+          ls -la "$SDK/ndk"
+          du -sh "$SDK"
 
       - name: Validate pinned source ref
         shell: bash
@@ -151,12 +156,12 @@ jobs:
           set -euo pipefail
           VERSION="1.4.341"
           curl --fail --location --retry 3 \
-            "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v\${VERSION}.tar.gz" \
+            "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v${VERSION}.tar.gz" \
             -o "$RUNNER_TEMP/vulkan-headers.tar.gz"
           tar -xzf "$RUNNER_TEMP/vulkan-headers.tar.gz" -C "$RUNNER_TEMP"
           DEST="$RUNNER_TEMP/blender_build_android/lib/vulkan_headers"
           mkdir -p "$DEST"
-          cp -R "$RUNNER_TEMP/Vulkan-Headers-\${VERSION}/include" "$DEST/include"
+          cp -R "$RUNNER_TEMP/Vulkan-Headers-${VERSION}/include" "$DEST/include"
 
       - name: Audit FULL feature flags and format add-ons
         run: |
@@ -194,9 +199,9 @@ jobs:
       - name: Upload development APK
         uses: actions/upload-artifact@v4
         with:
-          name: blender-mobile-full-arm64-\${{ github.run_number }}
+          name: blender-mobile-full-arm64-${{ github.run_number }}
           path: |
-            \${{ runner.temp }}/blender_build_android/android_apk_stage_full/blender-full.apk
-            \${{ runner.temp }}/blender-mobile-build-info.txt
+            ${{ runner.temp }}/blender_build_android/android_apk_stage_full/blender-full.apk
+            ${{ runner.temp }}/blender-mobile-build-info.txt
           if-no-files-found: error
           retention-days: 14
