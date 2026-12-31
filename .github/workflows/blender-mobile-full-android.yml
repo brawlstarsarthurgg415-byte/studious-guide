@@ -139,6 +139,37 @@ jobs:
             submodule update --init lib/linux_x64
           git submodule update --init lib/android_arm64
 
+          # Git LFS settings are repository-local. Pull LFS objects inside
+          # each dependency repository, not only in the Blender superproject.
+          for dep in lib/linux_x64 lib/android_arm64; do
+            echo "Fetching Git LFS objects in $dep"
+            git -C "$dep" config lfs.url https://projects.blender.org/blender/blender.git/info/lfs
+            git -C "$dep" config --local credential.https://projects.blender.org.helper \
+              '!f() { echo username=; echo password=; }; f'
+            git -C "$dep" lfs install --local
+            git -C "$dep" lfs pull
+
+            # Fail early if any tracked LFS file is still only a pointer.
+            (
+              cd "$dep"
+              while IFS= read -r file; do
+                if [[ -f "$file" ]] && head -c 80 "$file" | grep -q \
+                  '^version https://git-lfs.github.com/spec/v1'; then
+                  echo "Unresolved Git LFS pointer: $dep/$file" >&2
+                  exit 1
+                fi
+              done < <(git lfs ls-files -n)
+            )
+          done
+
+          # The host TBB library is the first link dependency of makesdna.
+          test -s lib/linux_x64/tbb/lib/libtbbmalloc.so
+          if head -c 80 lib/linux_x64/tbb/lib/libtbbmalloc.so | grep -q \
+            '^version https://git-lfs.github.com/spec/v1'; then
+            echo "TBB library is still a Git LFS pointer after lfs pull" >&2
+            exit 1
+          fi
+
           ACTUAL_COMMIT="$(git rev-parse HEAD)"
           EXPECTED_COMMIT="ee5957e36dc9330f84fa0b8569748f98b05233d9"
           if [[ "$BLENDER_REF" == "v5.3.0-android.20261130" && "$ACTUAL_COMMIT" != "$EXPECTED_COMMIT" ]]; then
